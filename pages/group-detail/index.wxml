@@ -113,7 +113,7 @@
               <text class="td" style="width: 14%;">{{item.months * monthlyPrice}}</text>
               <text class="td" style="width: 12%; color: {{item.hasTransfer ? '#22C55E' : '#9CA3AF'}};">{{item.hasTransfer ? '是' : '否'}}</text>
               <view class="td" style="width: 16%;" wx:if="{{item.voucherUrl}}">
-                <image class="voucher-thumb" src="{{item._voucherTempUrl || item.voucherUrl}}" mode="aspectFill" data-url="{{item._voucherTempUrl || item.voucherUrl}}" catchtap="onPreviewVoucher" />
+                <image class="voucher-thumb" src="{{item._voucherTempUrl || item.voucherUrl}}" mode="aspectFill" data-url="{{item._voucherTempUrl || item.voucherUrl}}" catchtap="{{item._canPreview ? 'onPreviewVoucher' : ''}}" />
               </view>
               <text class="td" style="width: 16%; color: #9CA3AF;" wx:else>无</text>
               <view class="td-ops" style="width: 16%;" wx:if="{{isAdmin}}">
