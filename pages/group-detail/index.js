@@ -156,6 +156,9 @@ Page({
             else if (c.length <= 6) p._displayCarNumber = c.slice(0, 3) + '***';
             else p._displayCarNumber = c.slice(0, 3) + '***' + c.slice(6);
           }
+          // 普通用户不能查看他人的凭证图片
+          if (p.voucherUrl) p.voucherUrl = '';
+          if (p._voucherTempUrl) p._voucherTempUrl = '';
         } else {
           p._displayName = p.name;
           p._displayCarNumber = p.carNumber;
@@ -241,6 +244,15 @@ Page({
       const currentMonths = participants.reduce((sum, p) => sum + (Number(p.months) || 0), 0);
       const targetMonths = this.data.targetMonths;
       const currentUserId = this.data.currentUserId;
+      const isAdmin = this.data.isAdmin;
+      // 非管理员不能查看他人凭证
+      for (const p of participants) {
+        const isOwn = p._openid === currentUserId;
+        if (!isAdmin && !isOwn) {
+          if (p.voucherUrl) p.voucherUrl = '';
+          if (p._voucherTempUrl) p._voucherTempUrl = '';
+        }
+      }
       const myRecord = participants.find(p => p._openid === currentUserId);
       const transferredCount = participants.filter(p => p.hasTransfer).length;
       const untransferredCount = participants.length - transferredCount;
