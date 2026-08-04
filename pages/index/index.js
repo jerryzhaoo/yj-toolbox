@@ -247,14 +247,26 @@ Page({
     } catch (err) {}
   },
 
-  // ====== 加载Banner数据（使用缓存，5分钟有效） ======
+  // ====== 加载Banner数据（缓存2小时，后台静默刷新） ======
   async loadBanners() {
-    // 先尝试读缓存
+    // 先读缓存，立即渲染
     const cached = cache.get('banners')
     if (cached) {
       this.setData({ banners: cached })
+      // 后台静默刷新临时URL（不阻塞，延迟1秒避免与首屏渲染争抢）
+      if (!this._bannerRefreshing) {
+        this._bannerRefreshing = true
+        setTimeout(async () => {
+          await this._fetchBanners()
+          this._bannerRefreshing = false
+        }, 1000)
+      }
       return
     }
+    await this._fetchBanners()
+  },
+
+  async _fetchBanners() {
     try {
       const res = await db.collection('banners').orderBy('createdAt', 'desc').limit(5).get();
       const banners = res.data;
@@ -289,8 +301,8 @@ Page({
         }
       }
       this.setData({ banners });
-      // 写入缓存
-      cache.set('banners', banners, 5 * 60 * 1000); // 5分钟
+      // 写入缓存，2小时（临时URL有效期约2小时）
+      cache.set('banners', banners, 2 * 60 * 60 * 1000);
     } catch (err) {
       console.error('加载Banner失败:', err);
     }
