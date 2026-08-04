@@ -45,6 +45,8 @@ Page({
   },
 
   async onShow() {
+    // 隐藏系统 tabBar，仅用自定义底部导航栏
+    wx.hideTabBar({ animation: false });
     await this.checkAdmin();
     this.randomBarColors();
     // 从发布页返回后静默刷新列表（延迟避免与 onLoad 冲突）

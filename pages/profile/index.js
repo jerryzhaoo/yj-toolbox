@@ -60,6 +60,8 @@ Page({
   },
 
   async onShow() {
+    // 隐藏系统 tabBar，仅用自定义底部导航栏
+    wx.hideTabBar({ animation: false });
     await this.loadUserInfo();
     await this.loadCounts();
     await this.checkAdmin();
