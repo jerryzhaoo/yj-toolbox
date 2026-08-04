@@ -7,6 +7,8 @@ Page({
     posts: [],
     type: '',
     loading: true,
+    authChecked: false, // 仅在「我发布的」场景下需要权限校验
+    authPassed: false,
   },
 
   async onLoad(options) {
@@ -14,9 +16,16 @@ Page({
     if (options.type === 'posts') {
       const isAdmin = await this.checkAdmin();
       if (!isAdmin) {
-        wx.switchTab({ url: '/pages/index/index' });
+        this.setData({ authChecked: true, authPassed: false });
+        wx.showToast({ title: '仅管理员可访问', icon: 'none' });
+        setTimeout(() => {
+          wx.switchTab({ url: '/pages/index/index' });
+        }, 300);
         return;
       }
+      this.setData({ authChecked: true, authPassed: true });
+    } else {
+      this.setData({ authChecked: true, authPassed: true });
     }
 
     if (options.title) {

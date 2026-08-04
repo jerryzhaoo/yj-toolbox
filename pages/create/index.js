@@ -7,6 +7,7 @@ Page({
   data: {
     publishType: 'group',
     isAdmin: false,
+    authChecked: false, // 权限校验完成（避免空白页面被截图）
     isEditing: false,
     editData: null,
     editId: null,
@@ -46,11 +47,16 @@ Page({
     const isAdmin = await this.checkAdmin();
     // 非管理员直接跳回首页，不渲染任何发布相关内容
     if (!isAdmin) {
-      wx.reLaunch({ url: '/pages/index/index' });
+      this.setData({ authChecked: true });
+      wx.showToast({ title: '仅管理员可访问', icon: 'none' });
+      setTimeout(() => {
+        wx.reLaunch({ url: '/pages/index/index' });
+      }, 300);
       return;
     }
     // 管理员确认后才显示标题
     wx.setNavigationBarTitle({ title: '发布' });
+    this.setData({ authChecked: true, isAdmin: true });
 
     if (options.edit && options.id) {
       // 编辑模式

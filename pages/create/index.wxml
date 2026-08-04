@@ -23,9 +23,14 @@
       </view>
     </view>
   </view>
-  <!-- loading -->
-  <view wx:if="{{loading}}" class="loading-wrap">
-    <text class="loading-text">加载中...</text>
+  <!-- 权限验证中（避免空白页面被截图/被审核员看到） -->
+  <view wx:if="{{!authChecked}}" class="loading-wrap">
+    <text class="loading-text">权限验证中...</text>
+  </view>
+
+  <!-- 无权限访问提示 -->
+  <view wx:elif="{{!isAdmin}}" class="loading-wrap">
+    <text class="loading-text">您没有访问权限</text>
   </view>
 
   <block wx:else>
