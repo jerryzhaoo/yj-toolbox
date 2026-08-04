@@ -93,10 +93,8 @@
       </view>
     </block>
   </view>
-  <!-- 权限验证中/无权限提示 -->
+  <!-- 权限校验中/无权限：不显示任何提示文字 -->
   <view wx:else class="loading-state" style="text-align:center;padding:80rpx 0;color:#999;font-size:28rpx;">
-    <text wx:if="{{!authChecked}}">权限验证中...</text>
-    <text wx:elif="{{!authPassed}}">您没有访问权限</text>
-    <text wx:else>加载中...</text>
+    <text wx:if="{{authChecked && authPassed}}">加载中...</text>
   </view>
 </view>

@@ -17,10 +17,7 @@ Page({
       const isAdmin = await this.checkAdmin();
       if (!isAdmin) {
         this.setData({ authChecked: true, authPassed: false });
-        wx.showToast({ title: '仅管理员可访问', icon: 'none' });
-        setTimeout(() => {
-          wx.switchTab({ url: '/pages/index/index' });
-        }, 300);
+        wx.switchTab({ url: '/pages/index/index' });
         return;
       }
       this.setData({ authChecked: true, authPassed: true });

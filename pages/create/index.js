@@ -48,10 +48,7 @@ Page({
     // 非管理员直接跳回首页，不渲染任何发布相关内容
     if (!isAdmin) {
       this.setData({ authChecked: true });
-      wx.showToast({ title: '仅管理员可访问', icon: 'none' });
-      setTimeout(() => {
-        wx.reLaunch({ url: '/pages/index/index' });
-      }, 300);
+      wx.reLaunch({ url: '/pages/index/index' });
       return;
     }
     // 管理员确认后才显示标题
