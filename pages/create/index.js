@@ -45,14 +45,14 @@ Page({
 
   async onLoad(options) {
     const isAdmin = await this.checkAdmin();
-    // 非管理员直接跳回首页，不渲染任何发布相关内容
+    // 非管理员直接跳回首页，不渲染任何发疯相关内容
     if (!isAdmin) {
       this.setData({ authChecked: true });
       wx.reLaunch({ url: '/pages/index/index' });
       return;
     }
     // 管理员确认后才显示标题
-    wx.setNavigationBarTitle({ title: '发布' });
+    wx.setNavigationBarTitle({ title: '发疯' });
     this.setData({ authChecked: true, isAdmin: true });
 
     if (options.edit && options.id) {
@@ -198,7 +198,7 @@ Page({
     wx.navigateBack();
   },
 
-  // 切换发布类型
+  // 切换发疯类型
   onTypeChange(e) {
     // 编辑模式下不允许切换类型
     if (this.data.isEditing) {
@@ -424,7 +424,7 @@ Page({
     };
   },
 
-  // 发布
+  // 发疯
   async onPublish() {
     if (this.data.isSubmitting) return;
 
@@ -491,7 +491,7 @@ Page({
             data: { type: 'text', content: secText },
           });
           if (secRes.result && (secRes.result.errcode === 87014 || secRes.result.errCode === 87014)) {
-            wx.showToast({ title: '发布内容包含违规信息，请修改', icon: 'none' });
+            wx.showToast({ title: '发疯内容包含违规信息，请修改', icon: 'none' });
             this.setData({ isSubmitting: false });
             return;
           }
@@ -524,8 +524,8 @@ Page({
 
       this.setData({ showSuccessModal: true, isSubmitting: false });
     } catch (err) {
-      console.error('发布失败:', err);
-      wx.showToast({ title: '发布失败，请重试', icon: 'error' });
+      console.error('发疯失败:', err);
+      wx.showToast({ title: '发疯失败，请重试', icon: 'error' });
       this.setData({ isSubmitting: false });
     }
   },

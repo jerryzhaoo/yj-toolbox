@@ -7,12 +7,12 @@ Page({
     posts: [],
     type: '',
     loading: true,
-    authChecked: false, // 仅在「我发布的」场景下需要权限校验
+    authChecked: false, // 仅在「我发疯的」场景下需要权限校验
     authPassed: false,
   },
 
   async onLoad(options) {
-    // 「我发布的」仅管理员可访问（审核要求），「我参与的」所有人可访问
+    // 「我发疯的」仅管理员可访问（审核要求），「我参与的」所有人可访问
     if (options.type === 'posts') {
       const isAdmin = await this.checkAdmin();
       if (!isAdmin) {

@@ -88,13 +88,12 @@
         </view>
         <text class="empty-title">暂无内容</text>
         <text class="empty-desc">
-          {{type === 'posts' ? '快去发布你的第一条信息吧' : type === 'joined' ? '快去参加活动吧' : '快去收藏喜欢的内容吧'}}
+          {{type === 'posts' ? '快去发疯你的第一条信息吧' : type === 'joined' ? '快去参加活动吧' : '快去收藏喜欢的内容吧'}}
         </text>
       </view>
     </block>
   </view>
-  <!-- 权限校验中/无权限：不显示任何提示文字 -->
+  <!-- 权限校验中/加载中：不显示任何提示文字 -->
   <view wx:else class="loading-state" style="text-align:center;padding:80rpx 0;color:#999;font-size:28rpx;">
-    <text wx:if="{{authChecked && authPassed}}">加载中...</text>
   </view>
 </view>

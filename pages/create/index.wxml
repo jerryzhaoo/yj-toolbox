@@ -36,10 +36,10 @@
       <view class="back-btn" bindtap="onBack">
         <text class="back-icon">‹</text>
       </view>
-      <text class="header-title">{{isEditing ? '编辑' : '发布'}}</text>
+      <text class="header-title">{{isEditing ? '编辑' : '发疯'}}</text>
     </view>
     <view class="publish-btn" bindtap="onPublish">
-      <text>{{isEditing ? '保存' : '发布'}}</text>
+      <text>{{isEditing ? '保存' : '发疯'}}</text>
     </view>
   </view>
 
@@ -256,8 +256,8 @@
   <view wx:if="{{showSuccessModal}}" class="modal-mask" catchtap="onCloseSuccess" catchtouchmove="stopPropagation">
     <view class="modal-content success-modal" catchtap="stopPropagation">
       <view class="success-icon"><text class="check-icon">✓</text></view>
-      <text class="success-title">{{isEditing ? '修改成功！' : '发布成功！'}}</text>
-      <text wx:if="{{!isEditing}}" class="success-desc">恭喜您成功发布活动信息，其他用户可以看到您的内容</text>
+      <text class="success-title">{{isEditing ? '修改成功！' : '发疯成功！'}}</text>
+      <text wx:if="{{!isEditing}}" class="success-desc">恭喜您成功发疯活动信息，其他用户可以看到您的内容</text>
       <view class="btn-know" bindtap="onCloseSuccess">我知道了</view>
     </view>
   </view>

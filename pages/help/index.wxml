@@ -57,11 +57,11 @@
       </view>
     </view>
 
-    <!-- Part 5: 我发布的 -->
+    <!-- Part 5: 我发疯的 -->
     <view class="card">
-      <text class="card-title">📤 我发布的</text>
+      <text class="card-title">📤 我发疯的</text>
       <view class="card-body">
-        <text class="card-text">「我发布的」页面展示所有您发布的活动信息：</text>
+        <text class="card-text">「我发疯的」页面展示所有您发疯的活动信息：</text>
         <view class="bullet-list">
           <view class="bullet-item"><text class="bullet">•</text><text class="bullet-text">自驾活动：您创建的自驾活动列表，可查看报名成员、管理参与者</text></view>
           <view class="bullet-item"><text class="bullet">•</text><text class="bullet-text">管理员可长按活动卡片进行复制或删除</text></view>

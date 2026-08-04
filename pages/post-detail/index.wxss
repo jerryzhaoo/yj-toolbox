@@ -302,7 +302,7 @@
   color: #333333;
 }
 
-/* 发布者信息 */
+/* 发疯者信息 */
 .publisher-info {
   display: flex;
   align-items: center;

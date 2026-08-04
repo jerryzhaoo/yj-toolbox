@@ -150,7 +150,7 @@ Page({
     }
   },
 
-  onMyPosts() { wx.navigateTo({ url: '/pages/my-posts/index?type=posts&title=我发布的' }); },
+  onMyPosts() { wx.navigateTo({ url: '/pages/my-posts/index?type=posts&title=我发疯的' }); },
   onMyJoined() { wx.navigateTo({ url: '/pages/my-posts/index?type=joined&title=我参与的' }); },
   onHelp() { wx.navigateTo({ url: '/pages/help/index' }); },
 
@@ -185,7 +185,7 @@ Page({
   onEditProfileDirect() { wx.navigateTo({ url: '/pages/user-info-edit/index?edit=1' }); },
   onPublishClick() {
     if (!this.data.isAdmin) {
-      wx.showToast({ title: '仅管理员可发布', icon: 'none' });
+      wx.showToast({ title: '仅管理员可发疯', icon: 'none' });
       return;
     }
     wx.navigateTo({ url: '/pages/create/index' });

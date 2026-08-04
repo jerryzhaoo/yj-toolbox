@@ -82,9 +82,9 @@
       </view>
     </view>
 
-    <!-- 发布者信息 -->
+    <!-- 发疯者信息 -->
     <view wx:if="{{post.publisher}}" class="card publisher-card">
-      <text class="card-title">发布者信息</text>
+      <text class="card-title">发疯者信息</text>
       
       <view class="publisher-info">
         <view class="publisher-avatar">
@@ -92,7 +92,7 @@
         </view>
         <view class="publisher-detail">
           <text class="publisher-name">{{post.publisher.name}}</text>
-          <text class="publisher-type">个人发布</text>
+          <text class="publisher-type">个人发疯</text>
         </view>
       </view>
 
@@ -126,7 +126,7 @@
     <!-- 温馨提示 -->
     <view class="tips-box">
       <text class="tips-title">温馨提示</text>
-      <text class="tips-item">• 请核实卖家/发布者身份，谨防诈骗</text>
+      <text class="tips-item">• 请核实卖家/发疯者身份，谨防诈骗</text>
       <text class="tips-item">• 交易时建议当面验货，确认无误后再付款</text>
       <text class="tips-item">• 不要提前支付定金或转账，保护个人财产安全</text>
     </view>

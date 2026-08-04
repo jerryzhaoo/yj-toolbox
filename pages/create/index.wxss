@@ -167,7 +167,7 @@
   box-sizing: border-box;
 }
 
-/* ===== 隐私授权弹窗（发布页） ===== */
+/* ===== 隐私授权弹窗（发疯页） ===== */
 .publish-privacy-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -292,7 +292,7 @@
   box-sizing: border-box;
 }
 
-/* ===== 隐私授权弹窗（发布页） ===== */
+/* ===== 隐私授权弹窗（发疯页） ===== */
 .publish-privacy-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -522,7 +522,7 @@
   box-sizing: border-box;
 }
 
-/* ===== 隐私授权弹窗（发布页） ===== */
+/* ===== 隐私授权弹窗（发疯页） ===== */
 .publish-privacy-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -930,7 +930,7 @@
   box-sizing: border-box;
 }
 
-/* ===== 隐私授权弹窗（发布页） ===== */
+/* ===== 隐私授权弹窗（发疯页） ===== */
 .publish-privacy-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -1038,7 +1038,7 @@
   box-shadow: 0 4rpx 12rpx rgba(59, 130, 246, 0.3);
 }
 
-/* ===== 隐私授权弹窗（发布页） ===== */
+/* ===== 隐私授权弹窗（发疯页） ===== */
 .publish-privacy-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;

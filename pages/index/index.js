@@ -49,7 +49,7 @@ Page({
     wx.hideTabBar({ animation: false });
     await this.checkAdmin();
     this.randomBarColors();
-    // 从发布页返回后静默刷新列表（延迟避免与 onLoad 冲突）
+    // 从发疯页返回后静默刷新列表（延迟避免与 onLoad 冲突）
     setTimeout(() => this.loadAllData(false), 300);
   },
 
@@ -526,7 +526,7 @@ Page({
     }
   },
 
-  // ====== 发布 & 导航 ======
+  // ====== 发疯 & 导航 ======
   onPublishClick() {
     if (!this.data.isAdmin) return;
     wx.navigateTo({ url: '/pages/create/index' });

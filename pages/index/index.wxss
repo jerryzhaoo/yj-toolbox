@@ -1533,12 +1533,12 @@
 .tab-item:active {
   opacity: 0.7;
 }
-/* 仅管理员发布按钮有点击反馈 */
+/* 仅管理员发疯按钮有点击反馈 */
 .tab-center:not(.tab-center-deco):active {
   opacity: 0.7;
 }
 
-/* 置灰发布按钮 */
+/* 置灰发疯按钮 */
 .center-btn-disabled {
   opacity: 0.35;
   pointer-events: none;

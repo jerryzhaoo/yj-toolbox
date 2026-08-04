@@ -23,7 +23,7 @@
     <view class="stats-block">
       <view class="stat-item" bindtap="onMyPosts" wx:if="{{isAdmin}}">
         <text class="stat-count">{{userData.myPostsCount}}</text>
-        <text class="stat-label">我发布的</text>
+        <text class="stat-label">我发疯的</text>
       </view>
       <view class="stat-divider" wx:if="{{isAdmin}}"></view>
       <view class="stat-item" bindtap="onMyJoined">
