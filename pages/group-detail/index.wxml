@@ -82,6 +82,9 @@
           </view>
         </view>
         <view class="participants-actions">
+          <view wx:if="{{isAdmin}}" class="admin-add-btn" bindtap="onAdminAddSignUp">
+            <text>+ 新增报名</text>
+          </view>
           <view class="refresh-btn" bindtap="onRefreshParticipants">
             <text class="refresh-text">⟳ 刷新</text>
           </view>
@@ -113,7 +116,7 @@
               <text class="td" style="width: 14%;">{{item.months * monthlyPrice}}</text>
               <text class="td" style="width: 12%; color: {{item.hasTransfer ? '#22C55E' : '#9CA3AF'}};">{{item.hasTransfer ? '是' : '否'}}</text>
               <view class="td" style="width: 16%;" wx:if="{{item.voucherUrl}}">
-                <image class="voucher-thumb" src="{{item._voucherTempUrl || item.voucherUrl}}" mode="aspectFill" data-url="{{item._voucherTempUrl || item.voucherUrl}}" catchtap="{{item._canPreview ? 'onPreviewVoucher' : ''}}" />
+                <image class="voucher-thumb" src="{{item._voucherTempUrl || item.voucherUrl}}" mode="aspectFill" data-url="{{item._voucherTempUrl || item.voucherUrl}}" data-src="{{item._voucherTempUrl || item.voucherUrl}}" catchtap="{{item._canPreview ? 'onPreviewVoucher' : ''}}" binderror="onVoucherImageError" />
               </view>
               <text class="td" style="width: 16%; color: #9CA3AF;" wx:else>无</text>
               <view class="td-ops" style="width: 16%;" wx:if="{{isAdmin}}">
@@ -199,8 +202,8 @@
   </view>
 
   <!-- 报名弹窗 -->
-  <view wx:if="{{showSignUpModal}}" class="modal-mask" catchtap="onCloseSignUp" catchtouchmove="stopPropagation">
-    <view class="modal-content modal-scroll" catchtap="stopPropagation">
+  <view wx:if="{{showSignUpModal}}" class="modal-mask sign-modal-mask" catchtap="onCloseSignUp" catchtouchmove="stopPropagation">
+    <view class="modal-content modal-scroll sign-modal-content" catchtap="stopPropagation">
 
       <!-- 隐私授权弹窗（盖在报名表上） -->
       <view wx:if="{{showPrivacyModal}}" class="inner-privacy-mask">
@@ -227,133 +230,167 @@
         </view>
       </view>
       <view class="modal-header">
-        <text class="modal-title">{{mySignUpId ? '编辑报名信息' : '填写报名信息'}}</text>
+        <text class="modal-title">{{signMode === 'adminAdd' ? '管理员代他人报名' : (mySignUpId ? '编辑报名信息' : '填写报名信息')}}</text>
         <view class="modal-close" bindtap="onCloseSignUp"><text>✕</text></view>
       </view>
-      <view class="preset-actions">
-        <view class="preset-btn" bindtap="onFillInvoiceFromPreset">一键填写</view>
-        <view class="preset-btn preset-save" bindtap="onSaveInvoiceToPreset">保存到预设信息</view>
-      </view>
-      <view class="modal-body">
-        <view class="form-group">
-          <text class="form-label"><text class="required-star">*</text>姓名</text>
-          <view class="input-wrap">
-            <input name="name" placeholder="请输入车主姓名（需与车牌绑定）" class="form-input" value="{{signForm.name}}" data-field="name" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-            <view wx:if="{{focusedField === 'name' && signForm.name}}" class="clear-btn" catchtap="onClearSignInput" data-field="name">✕</view>
-          </view>
+      <scroll-view class="sign-scroll-body" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="smart-parse-btn" bindtap="onShowSmartParse">
+          <text class="smart-parse-icon">✨</text>
+          <text>智能信息识别</text>
         </view>
-        <view class="form-group">
-          <text class="form-label"><text class="required-star">*</text>手机号</text>
-          <view class="input-wrap">
-            <input name="phone" type="number" placeholder="请输入您的手机号" class="form-input" value="{{signForm.phone}}" data-field="phone" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-            <view wx:if="{{focusedField === 'phone' && signForm.phone}}" class="clear-btn" catchtap="onClearSignInput" data-field="phone">✕</view>
-          </view>
+        <view class="preset-actions">
+          <view class="preset-btn" bindtap="onFillInvoiceFromPreset">一键填写</view>
+          <view class="preset-btn preset-save" bindtap="onSaveInvoiceToPreset">保存到预设信息</view>
         </view>
-        <view class="form-row-2col">
+        <view class="modal-body">
           <view class="form-group">
-            <text class="form-label"><text class="required-star">*</text>车牌号</text>
+            <text class="form-label"><text class="required-star">*</text>姓名</text>
             <view class="input-wrap">
-              <input name="carNumber" placeholder="如：粤B12345" class="form-input upper" value="{{signForm.carNumber}}" data-field="carNumber" maxlength="8" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-              <view wx:if="{{focusedField === 'carNumber' && signForm.carNumber}}" class="clear-btn" catchtap="onClearSignInput" data-field="carNumber">✕</view>
+              <input name="name" placeholder="请输入车主姓名（需与车牌绑定）" class="form-input" value="{{signForm.name}}" data-field="name" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+              <view wx:if="{{focusedField === 'name' && signForm.name}}" class="clear-btn" catchtap="onClearSignInput" data-field="name">✕</view>
             </view>
           </view>
           <view class="form-group">
-            <text class="form-label"><text class="required-star">*</text>张数</text>
+            <text class="form-label"><text class="required-star">*</text>手机号</text>
             <view class="input-wrap">
-              <input name="months" type="number" placeholder="张" class="form-input" value="{{signForm.months}}" min="1" data-field="months" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-              <view wx:if="{{focusedField === 'months' && signForm.months}}" class="clear-btn" catchtap="onClearSignInput" data-field="months">✕</view>
+              <input name="phone" type="number" placeholder="请输入您的手机号" class="form-input" value="{{signForm.phone}}" data-field="phone" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+              <view wx:if="{{focusedField === 'phone' && signForm.phone}}" class="clear-btn" catchtap="onClearSignInput" data-field="phone">✕</view>
             </view>
           </view>
-        </view>
-        <!-- 生效日期 -->
-        <view class="form-group">
-          <text class="form-label">生效日期</text>
-          <view class="effect-date-row">
-            <view class="date-radio {{signForm.effectDate === '' ? 'date-active' : ''}}" bindtap="onSetEffectDefer">
-              <text>顺延</text>
+          <view class="form-row-3col">
+            <view class="form-group-col">
+              <text class="form-label"><text class="required-star">*</text>车牌号</text>
+              <view class="input-wrap">
+                <input name="carNumber" placeholder="如：粤B12345" class="form-input upper" value="{{signForm.carNumber}}" data-field="carNumber" maxlength="8" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+                <view wx:if="{{focusedField === 'carNumber' && signForm.carNumber}}" class="clear-btn" catchtap="onClearSignInput" data-field="carNumber">✕</view>
+              </view>
             </view>
-            <view class="date-radio {{signForm.effectDate !== '' ? 'date-active' : ''}}">
-              <picker mode="date" value="{{signForm.effectDate}}" bindchange="onEffectDateChange">
-                <view class="date-picker-trigger">
-                  <text wx:if="{{signForm.effectDate}}">{{signForm.effectDate}}</text>
-                  <text wx:else>指定日期</text>
-                  <text class="date-arrow">▸</text>
-                </view>
+            <view class="form-group-col">
+              <text class="form-label"><text class="required-star">*</text>张数</text>
+              <view class="input-wrap">
+                <input name="months" type="number" placeholder="张" class="form-input" value="{{signForm.months}}" min="1" data-field="months" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+                <view wx:if="{{focusedField === 'months' && signForm.months}}" class="clear-btn" catchtap="onClearSignInput" data-field="months">✕</view>
+              </view>
+            </view>
+            <view class="form-group-col">
+              <text class="form-label"><text class="required-star">*</text>所在群</text>
+              <picker mode="selector" range="{{['一群', '二群', '三群', '四群', '五群']}}" value="{{['一群','二群','三群','四群','五群'].indexOf(signForm.group)}}" bindchange="onSetGroup">
+                <view class="form-picker {{signForm.group ? '' : 'placeholder'}}">{{signForm.group ? signForm.group : '请选择'}}</view>
               </picker>
             </view>
           </view>
-        </view>
-        <view class="form-group switch-group">
-          <text class="form-label">上传凭证</text>
-          <view class="switch-wrap">
-            <text class="switch-label {{signForm.hasTransfer ? '' : 'active'}}">否</text>
-            <switch class="transfer-switch" checked="{{signForm.hasTransfer}}" data-field="hasTransfer" bindchange="onSignInput" color="#3B82F6" />
-            <text class="switch-label {{signForm.hasTransfer ? 'active' : ''}}">是</text>
-          </view>
-        </view>
-        <view class="form-group" wx:if="{{signForm.hasTransfer}}">
-          <text class="form-label"><text class="required-star">*</text>上传签到凭证</text>
-          <view class="upload-box" bindtap="onUploadVoucher" wx:if="{{!signForm.voucherUrl}}">
-            <view class="upload-icon-wrap">
-              <image class="upload-svg" src="/assets/icons/upload.svg" mode="aspectFit" />
-            </view>
-            <text class="upload-text">点击上传</text>
-          </view>
-          <view class="voucher-preview" wx:else>
-            <image class="voucher-img" src="{{signForm.voucherUrl}}" mode="aspectFill" />
-            <view class="voucher-remove" catchtap="onRemoveVoucher">
-              <text class="remove-icon">✕</text>
-            </view>
-          </view>
-        </view>
-        <view class="trust-tip" style="margin:0 0 10rpx;">
-          <text class="trust-star">*</text>
-          <text>请如实填写，信息虚假将影响后续参与资格。</text>
-        </view>
-        <!-- 发票信息 -->
-        <view class="form-group invoice-section">
-          <view class="invoice-header-row">
-            <text class="form-label" style="margin-bottom:0;">发票信息</text>
-            <view class="invoice-toggle {{signForm.needInvoice ? 'on' : 'off'}}" bindtap="onToggleInvoice">
-              <text>{{signForm.needInvoice ? '需要发票 ▾' : '不需要 ▸'}}</text>
-            </view>
-          </view>
-          <block wx:if="{{signForm.needInvoice}}">
-            <view class="form-group" style="padding:6rpx 0;">
-              <text class="form-label"><text class="required-star">*</text>公司名称</text>
-              <view class="input-wrap">
-                <input name="companyName" placeholder="请输入公司名称" class="form-input" value="{{signForm.companyName}}" data-field="companyName" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-                <view wx:if="{{focusedField === 'companyName' && signForm.companyName}}" class="clear-btn" catchtap="onClearSignInput" data-field="companyName">✕</view>
+          <!-- 生效日期 -->
+          <view class="form-group">
+            <text class="form-label">生效日期</text>
+            <view class="effect-date-row">
+              <view class="date-radio {{signForm.effectDate === '' ? 'date-active' : ''}}" bindtap="onSetEffectDefer">
+                <text>顺延</text>
+              </view>
+              <view class="date-radio {{signForm.effectDate !== '' ? 'date-active' : ''}}">
+                <picker mode="date" value="{{signForm.effectDate}}" bindchange="onEffectDateChange">
+                  <view class="date-picker-trigger">
+                    <text wx:if="{{signForm.effectDate}}">{{signForm.effectDate}}</text>
+                    <text wx:else>指定日期</text>
+                    <text class="date-arrow">▸</text>
+                  </view>
+                </picker>
               </view>
             </view>
-            <view class="form-row-2col" style="padding:6rpx 0;">
-              <view class="form-group" style="padding:0;">
-                <text class="form-label">发票类型</text>
-                <view class="inv-type-select">
-                  <view class="inv-type-btn {{signForm.invoiceType === '普票' ? 'active' : ''}}" bindtap="onSetInvoiceType" data-type="普票">普票</view>
-                  <view class="inv-type-btn {{signForm.invoiceType === '专票' ? 'active' : ''}}" bindtap="onSetInvoiceType" data-type="专票">专票</view>
-                </view>
+          </view>
+          <view class="form-group switch-group">
+            <text class="form-label">上传凭证</text>
+            <view class="switch-wrap">
+              <text class="switch-label {{signForm.hasTransfer ? '' : 'active'}}">否</text>
+              <switch class="transfer-switch" checked="{{signForm.hasTransfer}}" data-field="hasTransfer" bindchange="onSignInput" color="#3B82F6" />
+              <text class="switch-label {{signForm.hasTransfer ? 'active' : ''}}">是</text>
+            </view>
+          </view>
+          <view class="form-group" wx:if="{{signForm.hasTransfer}}">
+            <text class="form-label"><text class="required-star">*</text>上传签到凭证</text>
+            <view class="upload-box" bindtap="onUploadVoucher" wx:if="{{!signForm.voucherUrl}}">
+              <view class="upload-icon-wrap">
+                <image class="upload-svg" src="/assets/icons/upload.svg" mode="aspectFit" />
               </view>
-              <view class="form-group" style="padding:0;">
-                <text class="form-label"><text class="required-star">*</text>税号</text>
+              <text class="upload-text">点击上传</text>
+            </view>
+            <view class="voucher-preview" wx:else>
+              <image class="voucher-img" src="{{signForm.voucherUrl}}" mode="aspectFill" />
+              <view class="voucher-remove" catchtap="onRemoveVoucher">
+                <text class="remove-icon">✕</text>
+              </view>
+            </view>
+          </view>
+          <view class="trust-tip" style="margin:0 0 10rpx;">
+            <text class="trust-star">*</text>
+            <text>请如实填写，信息虚假将影响后续参与资格。</text>
+          </view>
+          <!-- 发票信息 -->
+          <view class="form-group invoice-section">
+            <view class="invoice-header-row">
+              <text class="form-label" style="margin-bottom:0;">发票信息</text>
+              <view class="invoice-toggle {{signForm.needInvoice ? 'on' : 'off'}}" bindtap="onToggleInvoice">
+                <text>{{signForm.needInvoice ? '需要发票 ▾' : '不需要 ▸'}}</text>
+              </view>
+            </view>
+            <block wx:if="{{signForm.needInvoice}}">
+              <view class="form-group" style="padding:6rpx 0;">
+                <text class="form-label"><text class="required-star">*</text>公司名称</text>
                 <view class="input-wrap">
-                  <input name="taxNumber" placeholder="税号" class="form-input" value="{{signForm.taxNumber}}" data-field="taxNumber" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-                  <view wx:if="{{focusedField === 'taxNumber' && signForm.taxNumber}}" class="clear-btn" catchtap="onClearSignInput" data-field="taxNumber">✕</view>
+                  <input name="companyName" placeholder="请输入公司名称" class="form-input" value="{{signForm.companyName}}" data-field="companyName" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+                  <view wx:if="{{focusedField === 'companyName' && signForm.companyName}}" class="clear-btn" catchtap="onClearSignInput" data-field="companyName">✕</view>
                 </view>
               </view>
-            </view>
-            <view class="form-group" style="padding:6rpx 0;">
-              <text class="form-label"><text class="required-star">*</text>接收邮箱</text>
-              <view class="input-wrap">
-                <input name="email" type="text" placeholder="请输入接收邮箱" class="form-input" value="{{signForm.email}}" data-field="email" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
-                <view wx:if="{{focusedField === 'email' && signForm.email}}" class="clear-btn" catchtap="onClearSignInput" data-field="email">✕</view>
+              <view class="form-row-2col" style="padding:6rpx 0;">
+                <view class="form-group" style="padding:0;">
+                  <text class="form-label">发票类型</text>
+                  <view class="inv-type-select">
+                    <view class="inv-type-btn {{signForm.invoiceType === '普票' ? 'active' : ''}}" bindtap="onSetInvoiceType" data-type="普票">普票</view>
+                    <view class="inv-type-btn {{signForm.invoiceType === '专票' ? 'active' : ''}}" bindtap="onSetInvoiceType" data-type="专票">专票</view>
+                  </view>
+                </view>
+                <view class="form-group" style="padding:0;">
+                  <text class="form-label"><text class="required-star">*</text>税号</text>
+                  <view class="input-wrap">
+                    <input name="taxNumber" placeholder="税号" class="form-input" value="{{signForm.taxNumber}}" data-field="taxNumber" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+                    <view wx:if="{{focusedField === 'taxNumber' && signForm.taxNumber}}" class="clear-btn" catchtap="onClearSignInput" data-field="taxNumber">✕</view>
+                  </view>
+                </view>
               </view>
-            </view>
-          </block>
+              <view class="form-group" style="padding:6rpx 0;">
+                <text class="form-label"><text class="required-star">*</text>接收邮箱</text>
+                <view class="input-wrap">
+                  <input name="email" type="text" placeholder="请输入接收邮箱" class="form-input" value="{{signForm.email}}" data-field="email" bindinput="onSignInput" bindfocus="onFocus" bindblur="onBlur" />
+                  <view wx:if="{{focusedField === 'email' && signForm.email}}" class="clear-btn" catchtap="onClearSignInput" data-field="email">✕</view>
+                </view>
+              </view>
+            </block>
+          </view>
         </view>
-        <view class="modal-btns">
-          <button type="button" class="btn-cancel" bindtap="onCloseSignUp">取消</button>
-          <button type="button" class="btn-submit" bindtap="onSubmitSignUp">确认提交</button>
+      </scroll-view>
+      <view class="modal-btns sign-modal-btns">
+        <button type="button" class="btn-cancel" bindtap="onCloseSignUp">取消</button>
+        <button type="button" class="btn-submit" bindtap="onSubmitSignUp">确认提交</button>
+      </view>
+
+      <!-- 智能信息识别弹层 -->
+      <view wx:if="{{showSmartParseModal}}" class="smart-parse-mask" catchtap="onCloseSmartParse" catchtouchmove="stopPropagation">
+        <view class="smart-parse-modal" catchtap="stopPropagation">
+          <view class="smart-parse-header">
+            <text class="smart-parse-title">智能信息识别</text>
+            <view class="smart-parse-close" bindtap="onCloseSmartParse"><text>✕</text></view>
+          </view>
+          <view class="smart-parse-tip">
+            <text>粘贴包含"车主名/手机号/车牌号/月数/开票信息/邮箱"等信息的文案，自动识别填入：</text>
+          </view>
+          <view class="smart-parse-format-hint">
+            <view class="smart-parse-format-hint-title">识别格式示例：</view>
+            <view class="smart-parse-format-hint-body">车主名：张三, 手机号：13800138000, 车牌号：粤B12345, 开票信息：深圳市XX科技有限公司，纳税人识别号：91440300XXXXXXXXXX，发票类型：专票, 发票邮箱：xxx@example.com, 开通月数：1, 开通日期：顺延</view>
+          </view>
+          <textarea class="smart-parse-textarea" placeholder="在此粘贴或输入待识别文本" value="{{smartParseText}}" bindinput="onSmartParseInput" maxlength="-1" />
+          <view class="smart-parse-footer">
+            <button type="button" class="btn-cancel" bindtap="onCloseSmartParse">取消</button>
+            <button type="button" class="btn-submit" bindtap="onDoSmartParse">开始识别</button>
+          </view>
         </view>
       </view>
     </view>
@@ -414,8 +451,8 @@
   </view>
 
   <!-- 管理员查看/编辑弹窗 -->
-  <view wx:if="{{showViewModal}}" class="modal-mask" catchtap="onCloseViewModal" catchtouchmove="stopPropagation">
-    <view class="modal-content modal-scroll" catchtap="stopPropagation">
+  <view wx:if="{{showViewModal}}" class="modal-mask sign-modal-mask" catchtap="onCloseViewModal" catchtouchmove="stopPropagation">
+    <view class="modal-content modal-scroll sign-modal-content" catchtap="stopPropagation">
       <view class="modal-header">
         <text class="modal-title">{{viewReadonly ? '查看报名信息' : '编辑报名信息'}}</text>
         <view class="modal-header-right">
@@ -423,6 +460,7 @@
           <view class="modal-close" catchtap="onCloseViewModal"><text>✕</text></view>
         </view>
       </view>
+      <scroll-view class="sign-scroll-body" scroll-y enhanced show-scrollbar="{{false}}">
       <view class="modal-body">
           <view class="form-group">
           <text class="form-label"><text class="required-star">*</text>姓名</text>
@@ -438,20 +476,31 @@
             <view wx:if="{{focusedField === 'phone' && !viewReadonly && viewSignForm.phone}}" class="clear-btn" catchtap="onClearViewSignInput" data-field="phone">✕</view>
           </view>
         </view>
-        <view class="form-row-2col">
-          <view class="form-group">
+        <view class="form-row-3col">
+          <view class="form-group-col">
             <text class="form-label"><text class="required-star">*</text>车牌号</text>
             <view class="input-wrap">
               <input name="carNumber" placeholder="如：粤B12345" class="form-input upper" value="{{viewSignForm.carNumber}}" data-field="carNumber" maxlength="8" disabled="{{viewReadonly}}" bindinput="onViewSignInput" bindfocus="onFocus" bindblur="onBlur" />
               <view wx:if="{{focusedField === 'carNumber' && !viewReadonly && viewSignForm.carNumber}}" class="clear-btn" catchtap="onClearViewSignInput" data-field="carNumber">✕</view>
             </view>
           </view>
-          <view class="form-group">
+          <view class="form-group-col">
             <text class="form-label"><text class="required-star">*</text>张数</text>
             <view class="input-wrap">
               <input name="months" type="number" placeholder="张" class="form-input" value="{{viewSignForm.months}}" min="1" data-field="months" disabled="{{viewReadonly}}" bindinput="onViewSignInput" bindfocus="onFocus" bindblur="onBlur" />
               <view wx:if="{{focusedField === 'months' && !viewReadonly && viewSignForm.months}}" class="clear-btn" catchtap="onClearViewSignInput" data-field="months">✕</view>
             </view>
+          </view>
+          <view class="form-group-col">
+            <text class="form-label"><text class="required-star">*</text>所在群</text>
+            <block wx:if="{{viewReadonly}}">
+              <text class="form-static-text">{{viewSignForm.group || '-'}}</text>
+            </block>
+            <block wx:else>
+              <picker mode="selector" range="{{['一群', '二群', '三群', '四群', '五群']}}" value="{{['一群','二群','三群','四群','五群'].indexOf(viewSignForm.group)}}" bindchange="onViewSetGroup">
+                <view class="form-picker {{viewSignForm.group ? '' : 'placeholder'}}">{{viewSignForm.group ? viewSignForm.group : '请选择'}}</view>
+              </picker>
+            </block>
           </view>
         </view>
         <!-- 生效日期 -->
@@ -494,7 +543,7 @@
             <text class="upload-text">点击上传</text>
           </view>
           <view wx:else class="voucher-preview">
-            <image class="voucher-img" src="{{viewSignForm.voucherUrl}}" mode="aspectFill" data-url="{{viewSignForm.voucherUrl}}" catchtap="onPreviewVoucher" />
+            <image class="voucher-img" src="{{viewSignForm.voucherUrl}}" mode="aspectFill" data-url="{{viewSignForm.voucherUrl}}" data-src="{{viewSignForm.voucherUrl}}" catchtap="onPreviewVoucher" binderror="onVoucherImageError" />
             <view wx:if="{{!viewReadonly}}" class="voucher-remove" catchtap="onViewRemoveVoucher">
               <text class="remove-icon">✕</text>
             </view>
@@ -553,11 +602,12 @@
             </view>
           </block>
         </view>
-        <view class="modal-btns" wx:if="{{!viewReadonly}}">
+        <view class="modal-btns sign-modal-btns" wx:if="{{!viewReadonly}}">
           <button type="button" class="btn-cancel" bindtap="onCloseViewModal">取消</button>
           <button type="button" class="btn-submit" bindtap="onSubmitViewEdit">确认保存</button>
         </view>
       </view>
+      </scroll-view>
     </view>
   </view>
   </block>

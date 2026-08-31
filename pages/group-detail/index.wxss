@@ -359,6 +359,23 @@
   background: #F3F4F6;
 }
 
+.admin-add-btn {
+  display: flex;
+  align-items: center;
+  padding: 10rpx 18rpx;
+  border-radius: 50rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  background: linear-gradient(135deg, #3B82F6, #6366F1);
+  color: #ffffff;
+  margin-right: 12rpx;
+  box-shadow: 0 4rpx 10rpx rgba(59, 130, 246, 0.25);
+}
+
+.admin-add-btn:active {
+  opacity: 0.85;
+}
+
 .refresh-text {
   line-height: 1;
 }
@@ -662,6 +679,32 @@
   border-radius: 32rpx;
 }
 
+/* 报名弹窗：限制最大高度，内容区滚动，按钮固定底部 */
+.sign-modal-mask {
+  align-items: center;
+  overflow: hidden;
+  padding: 80rpx 32rpx;
+}
+.sign-modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  height: 80vh;
+  overflow: hidden;
+}
+.sign-scroll-body {
+  flex: 1;
+  min-height: 0;
+  height: 0;
+}
+.sign-modal-btns {
+  flex-shrink: 0;
+  border-top: 1rpx solid #F3F4F6;
+  padding: 20rpx 24rpx 28rpx;
+  background: #ffffff;
+  z-index: 2;
+}
+
 .modal-header {
   display: flex;
   align-items: center;
@@ -708,6 +751,120 @@
 
 .modal-body {
   padding-bottom: 20rpx;
+}
+
+/* 智能识别按钮 */
+.smart-parse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin: 16rpx 20rpx 10rpx;
+  height: 64rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #6366F1, #8B5CF6);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(99, 102, 241, 0.3);
+}
+.smart-parse-icon {
+  font-size: 28rpx;
+}
+
+/* 智能识别弹层 */
+.smart-parse-mask {
+  position: absolute;
+  inset: 24rpx;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24rpx;
+}
+.smart-parse-modal {
+  width: 100%;
+  max-width: 560rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  display: flex;
+  flex-direction: column;
+  max-height: 80%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.smart-parse-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 24rpx 12rpx;
+  border-bottom: 1rpx solid #F3F4F6;
+}
+.smart-parse-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #1F2937;
+}
+.smart-parse-close {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #F3F4F6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.smart-parse-close text {
+  font-size: 22rpx;
+  color: #888888;
+}
+.smart-parse-tip {
+  padding: 16rpx 24rpx 8rpx;
+}
+.smart-parse-tip text {
+  font-size: 22rpx;
+  color: #6B7280;
+  line-height: 1.6;
+}
+.smart-parse-textarea {
+  flex: none;
+  width: auto;
+  height: 460rpx;
+  margin: 8rpx 24rpx 16rpx;
+  padding: 20rpx;
+  background: #F9FAFB;
+  border-radius: 16rpx;
+  font-size: 24rpx;
+  color: #1F2937;
+  line-height: 1.8;
+  box-sizing: border-box;
+}
+.smart-parse-format-hint {
+  margin: 8rpx 24rpx 12rpx;
+  padding: 16rpx 20rpx;
+  background: #F3F4F6;
+  border-radius: 12rpx;
+  border-left: 4rpx solid #6366F1;
+}
+.smart-parse-format-hint-title {
+  font-size: 22rpx;
+  color: #4B5563;
+  font-weight: 600;
+  margin-bottom: 8rpx;
+}
+.smart-parse-format-hint-body {
+  font-size: 22rpx;
+  color: #6B7280;
+  line-height: 1.7;
+  white-space: pre-line;
+  font-family: monospace;
+}
+.smart-parse-footer {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx 24rpx 24rpx;
+  flex-shrink: 0;
 }
 
 /* 预设按钮组 */
@@ -987,6 +1144,34 @@
 .form-row-2col .form-group {
   flex: 1;
   padding: 6rpx 20rpx;
+}
+
+/* 三列布局：车牌号/张数/所在群一排 */
+.form-row-3col {
+  display: flex;
+  gap: 12rpx;
+  padding: 0 20rpx;
+}
+.form-row-3col .form-group-col {
+  display: flex;
+  flex-direction: column;
+}
+.form-row-3col .form-group-col:nth-child(1) { flex: 2.4; } /* 车牌号稍宽 */
+.form-row-3col .form-group-col:nth-child(2) { flex: 1; }   /* 张数 */
+.form-row-3col .form-group-col:nth-child(3) { flex: 1.2; } /* 所在群 */
+
+.form-picker {
+  height: 60rpx;
+  padding: 0 16rpx;
+  background: #F9FAFB;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  font-size: 26rpx;
+  color: #1F2937;
+}
+.form-picker.placeholder {
+  color: #9CA3AF;
 }
 
 /* 生效日期 */

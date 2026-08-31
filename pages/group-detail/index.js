@@ -19,7 +19,7 @@ Page({
     exportOnlyTransferred: false,
     exportFilePath: '',
     participants: [],
-    signForm: { name: '', phone: '', carNumber: '', months: '', hasTransfer: false, voucherUrl: '', effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' },
+    signForm: { name: '', phone: '', carNumber: '', months: '', group: '', hasTransfer: false, voucherUrl: '', effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' },
     hasSignedUp: false,
     mySignUpId: null,
     targetMonths: 0,
@@ -34,7 +34,7 @@ Page({
     showViewModal: false,
     viewParticipant: null,
     viewReadonly: true,
-    viewSignForm: { name: '', phone: '', carNumber: '', months: '', hasTransfer: false, voucherUrl: '', effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' },
+    viewSignForm: { name: '', phone: '', carNumber: '', months: '', group: '', hasTransfer: false, voucherUrl: '', effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' },
     viewParticipantId: null,
     transferredCount: 0,
     untransferredCount: 0,
@@ -45,6 +45,9 @@ Page({
     showPrivacyModal: false,
     privacyPurposes: [],
     pendingSave: null, // 保存回调，同意后执行
+    showSmartParseModal: false,
+    smartParseText: '',
+    signMode: 'self', // 'self' 自己报名 | 'adminAdd' 管理员代他人新增
   },
 
   async onLoad(options) {
@@ -57,6 +60,44 @@ Page({
   onShow() {
     if (this.data.activityId) {
       this.loadActivity(this.data.activityId);
+    }
+  },
+
+  // 批量把凭证 cloud:// fileID 转成可访问的临时链接
+  // 云函数 getTempFileUrls 单次最多转 50 个，超出会整批失败；这里分批 + 客户端 SDK 兜底
+  async _resolveVoucherUrls(participants) {
+    const withVoucher = participants.filter(p => p.voucherUrl);
+    if (withVoucher.length === 0) return;
+    const fileList = withVoucher.map(p => p.voucherUrl);
+    const urlMap = {};
+    const applyList = (list) => {
+      for (const item of list || []) {
+        if (item && item.fileID && item.tempFileURL) {
+          urlMap[item.fileID] = item.tempFileURL;
+        }
+      }
+    };
+    try {
+      const { result } = await wx.cloud.callFunction({
+        name: 'getTempFileUrls',
+        data: { fileList }
+      });
+      applyList(result && result.fileList);
+    } catch (e) {
+      console.warn('云函数获取凭证临时URL失败:', e);
+    }
+    // 云函数未转换成功的，用客户端 SDK 直接转换兜底（每批最多 50 个）
+    const missing = fileList.filter(id => !urlMap[id]);
+    for (let i = 0; i < missing.length; i += 50) {
+      try {
+        const res = await wx.cloud.getTempFileURL({ fileList: missing.slice(i, i + 50) });
+        applyList(res.fileList);
+      } catch (e) {
+        console.warn('客户端获取凭证临时URL失败:', e);
+      }
+    }
+    for (const p of withVoucher) {
+      if (urlMap[p.voucherUrl]) p._voucherTempUrl = urlMap[p.voucherUrl];
     }
   },
 
@@ -118,28 +159,7 @@ Page({
         if (!!a.hasTransfer !== !!b.hasTransfer) return a.hasTransfer ? 1 : -1;
         return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       });
-      const voucherUrls = participants.map(p => p.voucherUrl).filter(Boolean);
-      if (voucherUrls.length > 0) {
-        try {
-          const { result } = await wx.cloud.callFunction({
-            name: 'getTempFileUrls',
-            data: { fileList: voucherUrls }
-          });
-          if (result && result.fileList) {
-            const urlMap = {};
-            for (const item of result.fileList) {
-              urlMap[item.fileID] = item.tempFileURL;
-            }
-            for (const p of participants) {
-              if (p.voucherUrl && urlMap[p.voucherUrl]) {
-                p._voucherTempUrl = urlMap[p.voucherUrl];
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('获取凭证临时URL失败:', e);
-        }
-      }
+      await this._resolveVoucherUrls(participants);
       const isAdmin = adminRes.data.length > 0;
 
       for (const p of participants) {
@@ -217,28 +237,7 @@ Page({
         if (!!a.hasTransfer !== !!b.hasTransfer) return a.hasTransfer ? 1 : -1;
         return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       });
-      const voucherUrls = participants.map(p => p.voucherUrl).filter(Boolean);
-      if (voucherUrls.length > 0) {
-        try {
-          const { result } = await wx.cloud.callFunction({
-            name: 'getTempFileUrls',
-            data: { fileList: voucherUrls }
-          });
-          if (result && result.fileList) {
-            const urlMap = {};
-            for (const item of result.fileList) {
-              urlMap[item.fileID] = item.tempFileURL;
-            }
-            for (const p of participants) {
-              if (p.voucherUrl && urlMap[p.voucherUrl]) {
-                p._voucherTempUrl = urlMap[p.voucherUrl];
-              }
-            }
-          }
-        } catch (e) {
-          console.warn('获取凭证临时URL失败:', e);
-        }
-      }
+      await this._resolveVoucherUrls(participants);
       const currentMonths = participants.reduce((sum, p) => sum + (Number(p.months) || 0), 0);
       const targetMonths = this.data.targetMonths;
       const currentUserId = this.data.currentUserId;
@@ -263,10 +262,52 @@ Page({
 
   onBack() { wx.navigateBack(); },
 
+  // 管理员代他人新增报名
+  async onAdminAddSignUp() {
+    if (this.data.isExpired) return;
+    if (!this.data.isAdmin) {
+      wx.showToast({ title: '仅管理员可操作', icon: 'none' });
+      return;
+    }
+    let presetInvoice = { effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' };
+    try {
+      const openid = this.data.currentUserId;
+      if (openid) {
+        const userRes = await db.collection('users').where({ _openid: openid }).limit(1).get();
+        if (userRes.data.length > 0) {
+          const user = userRes.data[0];
+          presetInvoice = {
+            effectDate: '',
+            needInvoice: !!user.needInvoice,
+            companyName: user.companyName || '',
+            invoiceType: user.invoiceType || '普票',
+            taxNumber: user.taxNumber || '',
+            email: user.email || '',
+          };
+        }
+      }
+    } catch (e) {}
+    this.setData({
+      showSignUpModal: true,
+      signMode: 'adminAdd',
+      signForm: {
+        name: '', phone: '', carNumber: '', months: '',
+        group: '',
+        hasTransfer: false, voucherUrl: '',
+        effectDate: '',
+        needInvoice: presetInvoice.needInvoice,
+        companyName: presetInvoice.companyName,
+        invoiceType: presetInvoice.invoiceType,
+        taxNumber: presetInvoice.taxNumber,
+        email: presetInvoice.email,
+      },
+    });
+  },
+
   async onShowSignUp() {
     if (this.data.isExpired) return;
     const { participants, currentUserId } = this.data;
-    const myRecord = participants.find(p => p._openid === currentUserId);
+    const myRecord = participants.find(p => p._openid === currentUserId && !p.createdByAdmin);
     
     let presetInvoice = { effectDate: '', needInvoice: false, companyName: '', invoiceType: '普票', taxNumber: '', email: '' };
     try {
@@ -296,11 +337,13 @@ Page({
           if (res.confirm) {
             this.setData({
               showSignUpModal: true,
+              signMode: 'self',
               signForm: {
                 name: myRecord.name || '',
                 phone: myRecord.phone || '',
                 carNumber: myRecord.carNumber || '',
                 months: String(myRecord.months || ''),
+                group: myRecord.group || '',
                 hasTransfer: !!myRecord.hasTransfer,
                 voucherUrl: myRecord.voucherUrl || '',
                 effectDate: myRecord.effectDate || '',
@@ -317,8 +360,10 @@ Page({
     } else {
       this.setData({
         showSignUpModal: true,
+        signMode: 'self',
         signForm: {
           name: '', phone: '', carNumber: '', months: '',
+          group: '',
           hasTransfer: false, voucherUrl: '',
           effectDate: '',
           needInvoice: false,
@@ -354,6 +399,143 @@ Page({
   onSetInvoiceType(e) {
     const type = e.currentTarget.dataset.type;
     this.setData({ 'signForm.invoiceType': type });
+  },
+  onSetGroup(e) {
+    // range 是 ['一群','二群','三群','四群','五群']，e.detail.value 是选中索引
+    const groups = ['一群', '二群', '三群', '四群', '五群'];
+    this.setData({ 'signForm.group': groups[e.detail.value] });
+  },
+  onViewSetGroup(e) {
+    const groups = ['一群', '二群', '三群', '四群', '五群'];
+    this.setData({ 'viewSignForm.group': groups[e.detail.value] });
+  },
+
+  // ===== 智能信息识别 =====
+  onShowSmartParse() {
+    this.setData({ showSmartParseModal: true, smartParseText: '' });
+  },
+  onCloseSmartParse() {
+    this.setData({ showSmartParseModal: false });
+  },
+  onSmartParseInput(e) {
+    this.setData({ smartParseText: e.detail.value });
+  },
+  // 从文本里按关键词提取"键：值"或"键 值"
+  _extractField(text, keys) {
+    // 把可能的中文/英文冒号统一处理；支持 "键：值" "键:值" "键 值" "键 值：" 等
+    // 用 \s*[：:]\s* 或 至少一个空格 作分隔
+    for (const key of keys) {
+      // 1) 冒号分隔
+      const colonRe = new RegExp(key + '[\\s]*[：:][\\s]*([^\\n\\r;,；，]+)', 'i');
+      const m1 = text.match(colonRe);
+      if (m1 && m1[1] && m1[1].trim()) return m1[1].trim();
+      // 2) 空格分隔（关键词后紧跟空格，取到下一个换行/分号/逗号）
+      const spaceRe = new RegExp(key + '[\\s]+([^\\n\\r;,；，：:]+)', 'i');
+      const m2 = text.match(spaceRe);
+      if (m2 && m2[1] && m2[1].trim()) return m2[1].trim();
+    }
+    return '';
+  },
+  onDoSmartParse() {
+    const text = (this.data.smartParseText || '').trim();
+    if (!text) {
+      wx.showToast({ title: '请输入待识别文本', icon: 'none' });
+      return;
+    }
+    const patch = {};
+    // 姓名
+    const name = this._extractField(text, ['车主名', '车主姓名', '姓名', '名字', '姓名']);
+    if (name) patch['signForm.name'] = name;
+    // 手机号：先按关键词取值，取不到再 11 位数字兜底
+    let phone = this._extractField(text, ['手机号', '手机', '电话', '联系方式', '联系电话']);
+    if (!phone) {
+      const m = text.match(/1[3-9]\d{9}/);
+      if (m) phone = m[0];
+    }
+    if (phone) patch['signForm.phone'] = phone;
+    // 车牌号
+    let carNumber = this._extractField(text, ['车牌号', '车牌']);
+    if (!carNumber) {
+      // 车牌正则：京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤川青藏琼宁
+      const m = text.match(/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤川青藏琼宁][A-Z][A-Z0-9]{4,6}/);
+      if (m) carNumber = m[0];
+    }
+    if (carNumber) patch['signForm.carNumber'] = carNumber.toUpperCase();
+    // 张数/月数
+    const monthsRaw = this._extractField(text, ['开通月数', '张数', '月数', '开通张数', '数量']);
+    if (monthsRaw) {
+      const m = monthsRaw.match(/\d+/);
+      if (m) patch['signForm.months'] = m[0];
+    }
+    // 所在群（1-5数字）
+    const groupRaw = this._extractField(text, ['所在群', '群号', '群']);
+    if (groupRaw) {
+      const m = groupRaw.match(/[1-5]/);
+      if (m) patch['signForm.group'] = m[0];
+    }
+    // 生效日期
+    if (/顺延/.test(text)) {
+      patch['signForm.effectDate'] = '';
+    } else {
+      const dateRaw = this._extractField(text, ['开通日期', '生效日期', '开始日期', '日期']);
+      let dateStr = '';
+      if (dateRaw) {
+        const m = dateRaw.match(/(\d{4})[-年/.](\d{1,2})[-月/.](\d{1,2})/);
+        if (m) dateStr = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      }
+      if (!dateStr) {
+        const m = text.match(/(\d{4})[-年/.](\d{1,2})[-月/.](\d{1,2})/);
+        if (m) dateStr = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+      }
+      if (dateStr) patch['signForm.effectDate'] = dateStr;
+    }
+    // 发票信息
+    const invoiceInfo = this._extractField(text, ['开票信息', '发票信息', '发票']);
+    if (invoiceInfo) {
+      patch['signForm.needInvoice'] = true;
+      // 公司名：只匹配汉字（含括号），以"公司/合伙企业/工作室/中心/集团/厂"等关键词结尾
+      // 不允许数字字母，避免把税号、票种等混入公司名
+      const companyM = invoiceInfo.match(/([\u4e00-\u9fa5（）()]+(?:公司|合伙企业|事业单位|工作室|中心|集团|厂|院|局|社))/);
+      if (companyM) patch['signForm.companyName'] = companyM[1];
+      // 税号
+      const taxM = invoiceInfo.match(/[0-9A-Z]{15,20}/) || invoiceInfo.match(/(?:纳税人识别号|税号|信用代码)[：:\s]*([0-9A-Z]{15,20})/i);
+      if (taxM) patch['signForm.taxNumber'] = taxM[1] || taxM[0];
+      // 票种
+      if (/专[票发]/.test(invoiceInfo)) patch['signForm.invoiceType'] = '专票';
+      else if (/普[票发]/.test(invoiceInfo)) patch['signForm.invoiceType'] = '普票';
+    } else {
+      // 也可能"需要发票"独立成行
+      if (/需要发票|开票|发票邮箱/.test(text)) {
+        patch['signForm.needInvoice'] = true;
+      }
+    }
+    // 公司名（独立字段兜底）
+    if (!patch['signForm.companyName']) {
+      const c = this._extractField(text, ['公司名称', '公司', '单位名称', '抬头']);
+      if (c) patch['signForm.companyName'] = c;
+    }
+    // 税号（独立字段兜底）
+    if (!patch['signForm.taxNumber']) {
+      const t = this._extractField(text, ['纳税人识别号', '税号', '统一社会信用代码', '信用代码']);
+      if (t) patch['signForm.taxNumber'] = t;
+    }
+    // 邮箱
+    const emailRaw = this._extractField(text, ['发票邮箱', '邮箱', '电子邮箱', 'Email', 'E-mail']);
+    if (emailRaw) {
+      const m = emailRaw.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      if (m) patch['signForm.email'] = m[0];
+    } else {
+      const m = text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      if (m) patch['signForm.email'] = m[0];
+    }
+    if (Object.keys(patch).length === 0) {
+      wx.showToast({ title: '未识别到有效信息', icon: 'none' });
+      return;
+    }
+    this.setData(patch);
+    const filled = Object.keys(patch).length;
+    wx.showToast({ title: `已识别 ${filled} 项`, icon: 'success' });
+    this.setData({ showSmartParseModal: false });
   },
 
   async onFillInvoiceFromPreset() {
@@ -475,24 +657,30 @@ Page({
   },
   onRemoveVoucher() { this.setData({ 'signForm.voucherUrl': '' }); },
   onPreviewVoucher(e) { const url = e.currentTarget.dataset.url; wx.previewImage({ urls: [url] }); },
+  onVoucherImageError(e) {
+    const src = e.currentTarget.dataset.src || '';
+    console.warn('凭证图片加载失败:', src, e.detail);
+  },
   stopPropagation() {},
 
   async onSubmitSignUp() {
-    const { name, phone, carNumber, months, hasTransfer, voucherUrl, effectDate, needInvoice, companyName, invoiceType, taxNumber, email } = this.data.signForm;
+    const { name, phone, carNumber, months, group, hasTransfer, voucherUrl, effectDate, needInvoice, companyName, invoiceType, taxNumber, email } = this.data.signForm;
     if (!name || name.trim().length < 2) { wx.showToast({ title: '请输入车主姓名（需与车牌绑定）', icon: 'none', duration: 2000 }); return; }
     if (!phone || !phone.trim()) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
     if (!carNumber || !carNumber.trim()) { wx.showToast({ title: '请输入车牌号', icon: 'none' }); return; }
     if (!months || Number(months) < 1) { wx.showToast({ title: '请调整张数（至少1张）', icon: 'none' }); return; }
+    if (!group) { wx.showToast({ title: '请选择所在群', icon: 'none' }); return; }
     if (hasTransfer && !voucherUrl) { wx.showToast({ title: '请上传签到凭证', icon: 'none' }); return; }
     if (needInvoice) {
       if (!companyName || !companyName.trim()) { wx.showToast({ title: '请输入公司名称', icon: 'none' }); return; }
       if (!email || !email.trim()) { wx.showToast({ title: '请输入接收邮箱', icon: 'none' }); return; }
     }
     try {
-      const { mySignUpId, currentUserId, activityId } = this.data;
+      const { mySignUpId, currentUserId, activityId, signMode } = this.data;
       const payload = {
         name: name.trim(), phone: phone.trim(),
         carNumber: carNumber.trim().toUpperCase(), months: Number(months),
+        group: group || '',
         hasTransfer: !!hasTransfer, voucherUrl: voucherUrl || '',
         effectDate: effectDate || '', needInvoice: !!needInvoice,
         companyName: needInvoice ? companyName.trim() : '',
@@ -500,6 +688,47 @@ Page({
         taxNumber: needInvoice ? taxNumber.trim() : '',
         email: needInvoice ? email.trim() : '',
       };
+
+      // 手机号+车牌号去重检查（管理员代加 + 用户新增都查；用户编辑自己的报名时排除自己）
+      const dupWhere = { activityId, phone: phone.trim(), carNumber: carNumber.trim().toUpperCase() };
+      if (mySignUpId && signMode === 'self') dupWhere._id = db.command.neq(mySignUpId);
+      const dupRes = await db.collection('participants').where(dupWhere).limit(1).get();
+      if (dupRes.data && dupRes.data.length > 0) {
+        const dup = dupRes.data[0];
+        wx.showModal({
+          title: '重复报名',
+          content: `该手机号/车牌号已存在报名记录${dup.createdByAdmin ? '（管理员代加）' : ''}：${dup.name || ''} ${dup.carNumber || ''} ${dup.months || 0}张`,
+          showCancel: false,
+          confirmText: '知道了',
+        });
+        return;
+      }
+
+      // 管理员代他人新增：直接 add，标记 createdByAdmin，不绑定 mySignUpId
+      if (signMode === 'adminAdd') {
+        await db.collection('participants').add({
+          data: {
+            ...payload,
+            activityId,
+            createdByAdmin: true,
+            createdByAdminOpenid: currentUserId || '',
+            createdAt: db.serverDate(),
+          },
+        });
+        // 增量更新活动报名张数
+        try {
+          await db.collection('activities').doc(activityId).update({
+            data: { currentMonths: db.command.inc(Number(months)) },
+          });
+        } catch (e) {
+          console.warn('更新活动报名数失败:', e);
+        }
+        wx.showToast({ title: '已新增报名', icon: 'success' });
+        this.setData({ showSignUpModal: false, signMode: 'self' });
+        this.loadActivity(activityId);
+        return;
+      }
+
       let signUpId = mySignUpId;
       let monthsDiff = Number(months); // 新增时diff为正数
 
@@ -652,7 +881,7 @@ Page({
       viewReadonly: true, _originalVoucherUrl: item.voucherUrl || '',
       viewSignForm: {
         name: item.name || '', phone: item.phone || '', carNumber: item.carNumber || '',
-        months: String(item.months || ''), hasTransfer: !!item.hasTransfer,
+        months: String(item.months || ''), group: item.group || '', hasTransfer: !!item.hasTransfer,
         voucherUrl: item._voucherTempUrl || item.voucherUrl || '',
         effectDate: item.effectDate || '', needInvoice: !!item.needInvoice,
         companyName: item.companyName || '', invoiceType: item.invoiceType || '普票',
@@ -685,11 +914,12 @@ Page({
   },
 
   async onSubmitViewEdit() {
-    const { name, phone, carNumber, months, hasTransfer, voucherUrl, effectDate, needInvoice, companyName, invoiceType, taxNumber, email } = this.data.viewSignForm;
+    const { name, phone, carNumber, months, group, hasTransfer, voucherUrl, effectDate, needInvoice, companyName, invoiceType, taxNumber, email } = this.data.viewSignForm;
     if (!name || name.trim().length < 2) { wx.showToast({ title: '请输入车主姓名（需与车牌绑定）', icon: 'none', duration: 2000 }); return; }
     if (!phone || !phone.trim()) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
     if (!carNumber || !carNumber.trim()) { wx.showToast({ title: '请输入车牌号', icon: 'none' }); return; }
     if (!months || Number(months) < 1) { wx.showToast({ title: '请调整张数（至少1张）', icon: 'none' }); return; }
+    if (!group) { wx.showToast({ title: '请选择所在群', icon: 'none' }); return; }
     if (hasTransfer && !voucherUrl) { wx.showToast({ title: '请上传签到凭证', icon: 'none' }); return; }
     if (needInvoice) {
       if (!companyName || !companyName.trim()) { wx.showToast({ title: '请输入公司名称', icon: 'none' }); return; }
@@ -699,10 +929,28 @@ Page({
     try {
       const pid = this.data.viewParticipantId;
       if (!pid) { wx.showToast({ title: '保存失败：找不到参与者', icon: 'error' }); return; }
+      // 手机号+车牌号去重检查（排除自己）
+      const dupRes = await db.collection('participants').where({
+        activityId: this.data.activityId,
+        phone: phone.trim(),
+        carNumber: carNumber.trim().toUpperCase(),
+        _id: db.command.neq(pid),
+      }).limit(1).get();
+      if (dupRes.data && dupRes.data.length > 0) {
+        const dup = dupRes.data[0];
+        wx.showModal({
+          title: '重复报名',
+          content: `该手机号/车牌号已存在报名记录${dup.createdByAdmin ? '（管理员代加）' : ''}：${dup.name || ''} ${dup.carNumber || ''} ${dup.months || 0}张`,
+          showCancel: false,
+          confirmText: '知道了',
+        });
+        return;
+      }
       const finalVoucherUrl = voucherUrl && !voucherUrl.startsWith('cloud://') ? (this.data._originalVoucherUrl || voucherUrl) : (voucherUrl || '');
       const payload = {
         name: name.trim(), phone: phone.trim(),
         carNumber: carNumber.trim().toUpperCase(), months: Number(months),
+        group: group || '',
         hasTransfer: !!hasTransfer, voucherUrl: finalVoucherUrl,
         effectDate: effectDate || '', needInvoice: !!needInvoice,
         companyName: needInvoice ? companyName.trim() : '',
@@ -734,7 +982,17 @@ Page({
     }
     this._lastRefreshTime = now;
     wx.showToast({ title: '刷新中...', icon: 'loading', duration: 1000 });
-    this.loadActivity(this.data.activityId);
+    const activityId = this.data.activityId;
+    this.loadActivity(activityId).then(() => {
+      // 管理员刷新时，把 activities.currentMonths 校正为详情页实时计算值，保证首页卡片一致
+      if (!this.data.isAdmin || !activityId) return;
+      const actualMonths = this.data.currentMonths || 0;
+      return db.collection('activities').doc(activityId).update({
+        data: { currentMonths: actualMonths },
+      });
+    }).catch((e) => {
+      console.warn('刷新同步 currentMonths 失败:', e);
+    });
   },
 
   onDeleteParticipant(e) {
