@@ -1102,6 +1102,9 @@ Page({
     }
 
     const price = Number(monthlyPrice) || 0;
+    // 当天日期（本地时区，避免 toISOString 的 UTC 偏差导致跨零点临界值算错）
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     // 导出列按"月卡在职证明"模板排列，并在表头前加 3 行抬头文本
     const headerRows = [
@@ -1125,7 +1128,9 @@ Page({
       }
       const link = p._voucherTempUrl || p.voucherUrl || '';
       const esc = (v) => String(v || '').replace(/,/g, '，');
-      csv += `${i + 1},普通月卡（85折）,${esc(p.carNumber)},${esc(p.name)},${esc(p.phone)},,${months},${esc(p.effectDate || '顺延')},${esc(invoice)},${amount.toFixed(2)},${link}\n`;
+      // 非顺延用户：若指定日期早于当天（当时未成团），按当天导出；顺延用户保持"顺延"
+      const effectDate = p.effectDate && p.effectDate < todayStr ? todayStr : (p.effectDate || '顺延');
+      csv += `${i + 1},普通月卡（85折）,${esc(p.carNumber)},${esc(p.name)},${esc(p.phone)},,${months},${esc(effectDate)},${esc(invoice)},${amount.toFixed(2)},${link}\n`;
     });
 
     // 底部：合计、优惠说明、公章、日期
